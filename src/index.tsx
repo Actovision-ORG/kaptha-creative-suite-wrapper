@@ -28,7 +28,6 @@ type LoadState = 'loading' | 'ready' | 'error';
  * function App() {
  *   return (
  *     <KapthaCreativeSuite
- *       apiKey="your-api-key"
  *       onSave={async (data) => console.log(data)}
  *       style={{ width: '100vw', height: '100vh' }}
  *     />
