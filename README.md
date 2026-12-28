@@ -11,7 +11,8 @@ A lightweight React component that loads the Kaptha Creative Suite from CDN. Bui
 
 ## Features
 
-- **API Key Authentication** — Secure access with background validation and retry logic
+- **No API Key, No Signup** — Install and render. No account, no key, no backend
+- **Templates Included** — Loaded as static JSON from the CDN, or from your own catalog
 - **Zero Dependencies** — CDN-based bundle (~278KB gzipped) with React bundled internally
 - **Universal Compatibility** — Works with React 18, 19, and vanilla JS via CDN
 - **Canvas Editor** — Full-featured design editor with Konva rendering engine
@@ -25,7 +26,6 @@ A lightweight React component that loads the Kaptha Creative Suite from CDN. Bui
 
 - React ^18.0.0 || ^19.0.0
 - React DOM ^18.0.0 || ^19.0.0
-- API key (get yours at [app.kaptha.com](https://app.kaptha.com))
 
 ## Installation
 
@@ -43,7 +43,6 @@ import { KapthaCreativeSuite } from '@actovision/kaptha-creative-suite';
 function App() {
   return (
     <KapthaCreativeSuite
-      apiKey="your-api-key"
       style={{ width: '100vw', height: '100vh' }}
       onSave={async (data) => {
         console.log('Design saved:', data);
@@ -53,7 +52,7 @@ function App() {
 }
 ```
 
-> **Note:** Editor renders after CDN bundle loads. API validation happens in background. Use `onReady` to know when validation completes.
+> **Note:** The editor renders as soon as the CDN bundle loads. There is nothing to validate; `onReady` fires when it mounts.
 
 ## API Reference
 
@@ -61,29 +60,29 @@ function App() {
 
 | Prop | Type | Required | Default | Description |
 |------|------|----------|---------|-------------|
-| `apiKey` | `string` | Yes | — | Your API key from [app.kaptha.com](https://app.kaptha.com) |
 | `theme` | `'light' \| 'dark'` | No | `'light'` | Editor theme |
 | `showTopNavbar` | `boolean` | No | `true` | Show/hide built-in top navbar. Set to `false` to build your own. |
 | `defaultWidth` | `number` | No | — | Initial canvas width |
 | `defaultHeight` | `number` | No | — | Initial canvas height |
 | `className` | `string` | No | — | CSS class for container |
 | `style` | `CSSProperties` | No | — | Inline styles for container |
-| `templates` | `Template[]` | No | — | Custom template library |
-| `templatesUrl` | `string` | No | — | URL to fetch templates JSON |
-| `templateAssetsBaseUrl` | `string` | No | — | Base URL for template assets |
+| `templates` | `Template[]` | No | — | Template list passed inline. Takes precedence over `templatesUrl`. |
+| `templatesUrl` | `string` | No | CDN catalog | Template list URL: a static `.json` catalog or a REST endpoint. See [Templates](#templates). |
+| `templateAssetsBaseUrl` | `string` | No | catalog folder | Base URL for relative preview and image paths in templates |
 | `googleFontsList` | `string[]` | No | — | Custom Google Fonts list |
 | `presetSizes` | `PresetSize[]` | No | — | Custom canvas size presets |
 | `documents` | `DocumentMeta[]` | No | — | Saved documents list |
 | `initialData` | `ExportData` | No | — | Design data to load into canvas on mount |
 | `initialTemplateId` | `string` | No | — | Template ID to auto-load on mount |
 | `showCredit` | `boolean` | No | `true` | Show "Powered by Kaptha" credit link |
+| `apiKey` | `string` | No | — | **Deprecated, ignored.** Accepted so 1.x code keeps compiling. |
 
 ### Callbacks
 
 | Prop | Type | Description |
 |------|------|-------------|
-| `onReady` | `() => void` | Called when editor is ready (after API validation) |
-| `onError` | `(error: Error) => void` | Called on initialization error (e.g., invalid API key) |
+| `onReady` | `() => void` | Called when the editor has mounted |
+| `onError` | `(error: Error) => void` | Called when the template list fails to load |
 | `onLoadError` | `(error: Error) => void` | Called if CDN bundle fails to load |
 | `onEditorReady` | `(actions: EditorActions) => void` | Called on mount with programmatic editor controls |
 | `onSave` | `(data, preview?) => Promise<void>` | Save handler with optional preview blob |
@@ -95,16 +94,45 @@ function App() {
 | `onAIText` | `(action, text) => Promise<string \| null>` | AI text action handler |
 | `onAIImage` | `(action, imageUrl) => Promise<string \| null>` | AI image action handler |
 
-### AI Backend (Optional)
+### Templates
 
-Route AI calls to a separate backend (e.g. your own AI platform) without needing `x-api-key`/`x-origin-domain` headers.
+Templates are static JSON. With no configuration the editor loads the catalog published beside the CDN bundle (`https://code.kaptha.dev/creative/embed/templates/index.json`).
+
+To use your own, host a folder like this and pass its index as `templatesUrl`:
+
+```
+templates/
+├── index.json           # Array<Template>: id, name, category, width, height, preview
+├── data/<id>.json       # one template's design data, fetched when it is clicked
+├── previews/<id>.webp   # thumbnails
+└── images/              # images the templates reference by relative path
+```
+
+```tsx
+<KapthaCreativeSuite templatesUrl="/templates/index.json" />
+```
+
+Or pass the list inline with `templates`. Pass `templatesUrl=""` to show no templates.
+
+### Optional Services
+
+Icon search, stock photos and AI need a server that holds a provider credential, so they are hidden until you point them at an endpoint you run. Everything else works with no configuration.
 
 | Prop | Type | Description |
 |------|------|-------------|
-| `aiApiUrl` | `string` | Base URL for AI calls (overrides `apiUrl` for AI only) |
-| `aiApiKey` | `string` | API key for AI backend (overrides `apiKey` for AI only) |
+| `iconsApiUrl` | `string` | Your icon search endpoint. Enables the icon search tab. |
+| `unsplashApiUrl` | `string` | Your Unsplash proxy endpoint. Enables the Unsplash tabs. |
+| `requestHeaders` | `Record<string, string>` | Headers sent to `templatesUrl`, `iconsApiUrl`, `unsplashApiUrl` (and AI endpoints unless `aiHeaders` is set). None by default. |
+
+### AI Backend (Optional)
+
+Connect AI features to your own AI backend. Nothing is sent to it except the headers you pass.
+
+| Prop | Type | Description |
+|------|------|-------------|
+| `aiApiUrl` | `string` | Base URL of your AI backend |
 | `aiEndpoints` | `object` | Per-endpoint URL overrides — `generate`, `text`, `image`, `models`, `images` |
-| `aiHeaders` | `Record<string, string>` | Custom request headers (replaces default `x-api-key`/`x-origin-domain`) |
+| `aiHeaders` | `Record<string, string>` | Request headers for AI calls. Falls back to `requestHeaders`. |
 | `aiCredentials` | `RequestCredentials` | Fetch credentials mode. Defaults to `'same-origin'` |
 
 ## Custom Top Bar
@@ -113,7 +141,6 @@ Hide the built-in navbar and build your own UI on top:
 
 ```tsx
 <KapthaCreativeSuite
-  apiKey="your-api-key"
   showTopNavbar={false}
   style={{ width: '100vw', height: '100vh' }}
 />
@@ -133,7 +160,7 @@ The editor fills its container using `height: 100%`. Make sure the parent elemen
 
 // Good — parent with height
 <div style={{ height: 600 }}>
-  <KapthaCreativeSuite apiKey="..." />
+  <KapthaCreativeSuite />
 </div>
 ```
 
@@ -154,7 +181,7 @@ If no explicit height is provided, the editor falls back to `100dvh` (full viewp
 - **Zero Conflicts** — CDN bundle uses isolated React instance
 - **Smaller Builds** — Editor not bundled with your app
 - **Framework Agnostic** — CDN bundle works with any framework or vanilla JS
-- **Background Validation** — Non-blocking API key checks with retry logic
+- **No Backend** — The bundle and its template catalog are static files
 
 ## Direct CDN Usage
 
@@ -169,7 +196,6 @@ For non-React projects or script-tag usage:
 <script>
   const editor = KapthaCreativeSuite.createEditor({
     container: '#editor',
-    apiKey: 'your-api-key',
     onSave: async (data) => console.log(data),
   });
 
@@ -221,8 +247,8 @@ See complete working examples in the [`/examples`](./examples) folder:
 | Issue | Solution |
 |-------|----------|
 | **Editor not rendering** | Check console for errors, verify CDN access |
-| **"Invalid API key" error** | Get a valid key from [app.kaptha.com](https://app.kaptha.com) |
-| **Validation slow** | Normal — background validation with retry (up to 7s) |
+| **No templates listed** | Check the request for `templates/index.json` in the network tab, or pass your own `templatesUrl` |
+| **Icon search, Unsplash or AI missing** | They are hidden until you pass `iconsApiUrl`, `unsplashApiUrl` or `aiApiUrl` |
 | **React conflicts** | Not possible — CDN bundle uses isolated React instance |
 | **TypeScript errors** | Install `@types/react` and `@types/react-dom` |
 
@@ -234,7 +260,6 @@ MIT © [Actovision](https://github.com/Actovision-ORG)
 
 - **Email**: hello@kaptha.com
 - **Issues**: [GitHub Issues](https://github.com/Actovision-ORG/kaptha-creative-suite-wrapper/issues)
-- **API Keys**: [Console](https://app.kaptha.com)
 - **Demo**: [creative-suite.kaptha.dev](https://creative-suite.kaptha.dev)
 
 ## Related Packages

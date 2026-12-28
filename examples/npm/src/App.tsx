@@ -25,7 +25,6 @@ export default function App() {
 
   return (
     <KapthaCreativeSuite
-      apiKey="your-api-key"
       style={{ width: '100vw', height: '100vh' }}
       onSave={handleSave}
       onExport={handleExport}

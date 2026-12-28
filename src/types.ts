@@ -114,7 +114,11 @@ export interface EditorActions {
 }
 
 export interface KapthaCreativeSuiteProps {
-  apiKey: string;
+  /**
+   * @deprecated Ignored. The editor no longer needs an API key and never
+   * validates one. Kept so existing embeds keep compiling; remove it.
+   */
+  apiKey?: string;
   onReady?: () => void;
   onError?: (error: Error) => void;
   className?: string;
@@ -129,7 +133,13 @@ export interface KapthaCreativeSuiteProps {
   documents?: DocumentMeta[];
   googleFontsList?: string[];
   presetSizes?: PresetSize[];
+  /** Base URL for relative preview and image paths in templates. Defaults to the folder of a `.json` `templatesUrl`. */
   templateAssetsBaseUrl?: string;
+  /**
+   * Where to load the template list from: a static `.json` catalog or a REST
+   * endpoint. Defaults to the catalog published beside the CDN bundle. Pass
+   * `''` to load no templates.
+   */
   templatesUrl?: string;
   onSave?: (data: ExportData, preview?: Blob) => Promise<void>;
   onExport?: (data: ExportData) => void;
@@ -141,14 +151,14 @@ export interface KapthaCreativeSuiteProps {
   onAIImage?: (action: string, imageUrl: string) => Promise<string | null>;
   /** Called when the editor mounts with an actions object for external control */
   onEditorReady?: (actions: EditorActions) => void;
-  /** Backend API base URL (overrides VITE_API_URL env var) */
-  apiUrl?: string;
-  /** Backend icons API URL. Icons API handles OAuth server-side. */
+  /** Your icon search endpoint. The icon search tab is hidden without it. */
   iconsApiUrl?: string;
-  /** Separate AI backend base URL (overrides apiUrl for AI calls) */
+  /** Your stock photo (Unsplash proxy) endpoint. The Unsplash tabs are hidden without it. */
+  unsplashApiUrl?: string;
+  /** Headers sent with requests to `templatesUrl`, `iconsApiUrl`, `unsplashApiUrl`, and AI endpoints unless `aiHeaders` is set. None by default. */
+  requestHeaders?: Record<string, string>;
+  /** Base URL of your AI backend. AI features are hidden without it (or `aiEndpoints` / the AI callbacks). */
   aiApiUrl?: string;
-  /** API key for the AI backend (overrides apiKey for AI calls) */
-  aiApiKey?: string;
   /** Full URL overrides for individual AI endpoints */
   aiEndpoints?: {
     generate?: string;
@@ -157,7 +167,7 @@ export interface KapthaCreativeSuiteProps {
     models?: string;
     images?: string;
   };
-  /** Custom headers for AI requests (replaces default x-api-key/x-origin-domain) */
+  /** Headers for AI requests. Falls back to `requestHeaders`. Pass `{}` to send none. */
   aiHeaders?: Record<string, string>;
   /** Fetch credentials mode for AI requests. Defaults to 'same-origin' */
   aiCredentials?: RequestCredentials;
